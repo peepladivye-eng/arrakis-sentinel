@@ -1,0 +1,53 @@
+{
+ "patterns": {
+  "phantom_harvest": {
+   "n": 61,
+   "recall": 1.0,
+   "precision": 0.803
+  },
+  "water_diversion": {
+   "n": 51,
+   "recall": 1.0,
+   "precision": 0.773
+  },
+  "structuring": {
+   "n": 224,
+   "recall": 0.924,
+   "precision": 0.932
+  },
+  "wash_trading": {
+   "n": 181,
+   "recall": 1.0,
+   "precision": 0.923
+  },
+  "price_manipulation": {
+   "n": 65,
+   "recall": 0.985,
+   "precision": 0.81
+  },
+  "ghost_vendor": {
+   "n": 257,
+   "recall": 0.992,
+   "precision": 0.944
+  },
+  "under_declared": {
+   "n": 65,
+   "recall": 1.0,
+   "precision": 0.812
+  },
+  "fuel_theft": {
+   "n": 57,
+   "recall": 1.0,
+   "precision": 0.792
+  },
+  "collusion_ring": {
+   "n": 561,
+   "recall": 0.865,
+   "precision": 0.97
+  }
+ },
+ "false_positive_rate": 0.0002,
+ "roc_auc": 0.9515,
+ "transactions": 75510,
+ "fraud_share": 0.0202
+}

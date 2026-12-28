@@ -1,0 +1,15 @@
+# Integrity service parameters. Prices and rates are modelling assumptions.
+ticks: {per_day: 96, run: 672}
+tx: {per_tick: [3, 8], noise: 0.02}
+prices: {spice_sale: 1200.0, water_purchase: 40.0, fuel_purchase: 9.0, wage: 150.0}
+harvest: {yield_t_per_tick: 0.8, cargo_t: [4.0, 10.0], site_quality: [0.5, 1.0]}
+fuel: {burn: [20.0, 90.0]}
+water: {kl: [2.0, 12.0]}
+trust: {t0: 0.9, eta_up: 0.02, eta_down: 0.25, quarantine_below: 0.35, release_above: 0.60}
+fraud:
+  burst_prob: 0.04          # chance per tick that a new fraud pattern starts
+  report_threshold: 5000.0
+  flag: 0.60
+  auto_hold: 0.90
+  weights: {quantity_mismatch: 0.9, mass_balance: 0.9, fuel_mismatch: 0.9, water_balance: 0.9,
+            price: 0.7, structuring: 0.7, wash_cycle: 0.8, ring: 0.8, ghost_vendor: 0.8}

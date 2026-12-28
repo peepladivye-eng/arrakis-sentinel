@@ -1,0 +1,884 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Arrakis Sentinel integrity service",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/api/health": {
+   "get": {
+    "summary": "Health",
+    "operationId": "health_api_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/state": {
+   "get": {
+    "summary": "State",
+    "operationId": "state_api_state_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Snapshot"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/control": {
+   "post": {
+    "summary": "Control",
+    "operationId": "control_api_control_post",
+    "parameters": [
+     {
+      "name": "x-role",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "field_crew",
+       "title": "X-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Control"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/inject": {
+   "post": {
+    "summary": "Inject",
+    "operationId": "inject_api_inject_post",
+    "parameters": [
+     {
+      "name": "x-role",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "field_crew",
+       "title": "X-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Inject"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/ledger": {
+   "get": {
+    "summary": "Ledger",
+    "operationId": "ledger_api_ledger_get",
+    "parameters": [
+     {
+      "name": "start",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 0,
+       "title": "Start"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 20,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/ledger/verify": {
+   "post": {
+    "summary": "Verify",
+    "operationId": "verify_api_ledger_verify_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/ledger/edit": {
+   "post": {
+    "summary": "Edit",
+    "operationId": "edit_api_ledger_edit_post",
+    "parameters": [
+     {
+      "name": "x-role",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "field_crew",
+       "title": "X-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Edit"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/ledger/acknowledge": {
+   "post": {
+    "summary": "Acknowledge",
+    "operationId": "acknowledge_api_ledger_acknowledge_post",
+    "parameters": [
+     {
+      "name": "x-role",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "field_crew",
+       "title": "X-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/explain/{entity_id}": {
+   "get": {
+    "summary": "Explain",
+    "operationId": "explain_api_explain__entity_id__get",
+    "parameters": [
+     {
+      "name": "entity_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Entity Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/actions": {
+   "get": {
+    "summary": "Actions",
+    "operationId": "actions_api_actions_get",
+    "parameters": [
+     {
+      "name": "x-role",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "field_crew",
+       "title": "X-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/eval": {
+   "get": {
+    "summary": "Evaluation",
+    "operationId": "evaluation_api_eval_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tapes": {
+   "get": {
+    "summary": "Tapes",
+    "operationId": "tapes_api_tapes_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tapes/{name}": {
+   "get": {
+    "summary": "Get Tape",
+    "operationId": "get_tape_api_tapes__name__get",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Alert": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "tick": {
+      "type": "integer",
+      "title": "Tick"
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "info",
+       "warn",
+       "critical"
+      ],
+      "title": "Severity"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "entity_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entity Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "tick",
+     "severity",
+     "text",
+     "entity_id"
+    ],
+    "title": "Alert"
+   },
+   "Block": {
+    "properties": {
+     "index": {
+      "type": "integer",
+      "title": "Index"
+     },
+     "hash": {
+      "type": "string",
+      "title": "Hash"
+     },
+     "ok": {
+      "type": "boolean",
+      "title": "Ok"
+     }
+    },
+    "type": "object",
+    "required": [
+     "index",
+     "hash",
+     "ok"
+    ],
+    "title": "Block"
+   },
+   "Control": {
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "play",
+       "pause",
+       "step",
+       "reset",
+       "seek",
+       "set_policy",
+       "set_seed",
+       "speed"
+      ],
+      "title": "Action"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "type": "object",
+    "required": [
+     "action"
+    ],
+    "title": "Control"
+   },
+   "Edit": {
+    "properties": {
+     "block": {
+      "type": "integer",
+      "title": "Block"
+     },
+     "tx": {
+      "type": "integer",
+      "title": "Tx"
+     },
+     "field": {
+      "type": "string",
+      "title": "Field"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "type": "object",
+    "required": [
+     "block",
+     "tx",
+     "field",
+     "value"
+    ],
+    "title": "Edit"
+   },
+   "Entity": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "trust": {
+      "type": "number",
+      "title": "Trust"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "degraded",
+       "quarantined"
+      ],
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "trust",
+     "status"
+    ],
+    "title": "Entity"
+   },
+   "FlaggedTx": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "tick": {
+      "type": "integer",
+      "title": "Tick"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "from_id": {
+      "type": "string",
+      "title": "From Id"
+     },
+     "to_id": {
+      "type": "string",
+      "title": "To Id"
+     },
+     "amount_solari": {
+      "type": "number",
+      "title": "Amount Solari"
+     },
+     "score": {
+      "type": "number",
+      "title": "Score"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons"
+     },
+     "held": {
+      "type": "boolean",
+      "title": "Held"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "tick",
+     "type",
+     "from_id",
+     "to_id",
+     "amount_solari",
+     "score",
+     "reasons",
+     "held"
+    ],
+    "title": "FlaggedTx"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "Inject": {
+    "properties": {
+     "type": {
+      "type": "string",
+      "enum": [
+       "fraud_burst",
+       "ledger_tamper"
+      ],
+      "title": "Type"
+     },
+     "params": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Params",
+      "default": {}
+     }
+    },
+    "type": "object",
+    "required": [
+     "type"
+    ],
+    "title": "Inject"
+   },
+   "Kpis": {
+    "properties": {
+     "fraud_loss": {
+      "type": "number",
+      "title": "Fraud Loss"
+     },
+     "flagged": {
+      "type": "integer",
+      "title": "Flagged"
+     },
+     "blocked": {
+      "type": "integer",
+      "title": "Blocked"
+     },
+     "escrow_held": {
+      "type": "integer",
+      "title": "Escrow Held"
+     },
+     "escrow_released": {
+      "type": "integer",
+      "title": "Escrow Released"
+     },
+     "escrow_frozen": {
+      "type": "integer",
+      "title": "Escrow Frozen"
+     }
+    },
+    "type": "object",
+    "required": [
+     "fraud_loss",
+     "flagged",
+     "blocked",
+     "escrow_held",
+     "escrow_released",
+     "escrow_frozen"
+    ],
+    "title": "Kpis"
+   },
+   "LedgerHead": {
+    "properties": {
+     "index": {
+      "type": "integer",
+      "title": "Index"
+     },
+     "hash": {
+      "type": "string",
+      "title": "Hash"
+     },
+     "ok": {
+      "type": "boolean",
+      "title": "Ok"
+     },
+     "first_bad": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Bad"
+     }
+    },
+    "type": "object",
+    "required": [
+     "index",
+     "hash",
+     "ok",
+     "first_bad"
+    ],
+    "title": "LedgerHead"
+   },
+   "Snapshot": {
+    "properties": {
+     "service": {
+      "type": "string",
+      "const": "integrity",
+      "title": "Service"
+     },
+     "tick": {
+      "type": "integer",
+      "title": "Tick"
+     },
+     "seed": {
+      "type": "integer",
+      "title": "Seed"
+     },
+     "policy": {
+      "type": "string",
+      "enum": [
+       "baseline",
+       "sentinel_no_trust",
+       "sentinel_full"
+      ],
+      "title": "Policy"
+     },
+     "entities": {
+      "items": {
+       "$ref": "#/components/schemas/Entity"
+      },
+      "type": "array",
+      "title": "Entities"
+     },
+     "flagged_tx": {
+      "items": {
+       "$ref": "#/components/schemas/FlaggedTx"
+      },
+      "type": "array",
+      "title": "Flagged Tx"
+     },
+     "alerts": {
+      "items": {
+       "$ref": "#/components/schemas/Alert"
+      },
+      "type": "array",
+      "title": "Alerts"
+     },
+     "ledger_head": {
+      "$ref": "#/components/schemas/LedgerHead"
+     },
+     "chain": {
+      "items": {
+       "$ref": "#/components/schemas/Block"
+      },
+      "type": "array",
+      "title": "Chain"
+     },
+     "kpis": {
+      "$ref": "#/components/schemas/Kpis"
+     }
+    },
+    "type": "object",
+    "required": [
+     "service",
+     "tick",
+     "seed",
+     "policy",
+     "entities",
+     "flagged_tx",
+     "alerts",
+     "ledger_head",
+     "chain",
+     "kpis"
+    ],
+    "title": "Snapshot"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   }
+  }
+ }
+}
