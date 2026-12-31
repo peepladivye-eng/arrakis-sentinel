@@ -1,0 +1,18 @@
+# Demo scenario (PLAN section 8): world seed 2027, 288 ticks (3 sim days).
+# At 1x the engine runs 4 ticks per second, so it plays in 72 seconds without pauses.
+# Events with owner: integrity are fired by the integrity service on the same tick
+# clock; the world service ignores them. Tuning changed this file only, never policy code
+# (scripts/tune_demo.py searched surge amplitude and placement).
+#
+# Outcome with the committed models (see artifacts/tapes/*.meta.json):
+#   baseline           loses HRV-04 (tick 201) and HRV-09 (tick 256) near the surge
+#   sentinel_no_trust  spoof flagged but not acted on; loses HRV-03 near the surge at tick 281
+#   sentinel_full      spoof on SEN-10 caught at tick 200 (0 ticks), risk map rebuilt, no harvester lost
+seed: 2027
+ticks: 288
+events:
+  - {tick: 120, type: storm_front, params: {edge: ne, radius: 12.0, peak: 0.95, life: 80, speed: 0.8}}
+  - {tick: 150, type: worm_surge, params: {cell: [40.0, 33.0], amp: 3.5, sigma: 8.0, ticks: 120, ramp: 6}}   # busy spice field F10
+  - {tick: 200, type: sensor_spoof, params: {sensor_id: SEN-10, ticks: 80, value: -0.4}}                   # pylon beside F10 reports calm
+  - {tick: 230, type: fraud_burst, owner: integrity, params: {patterns: [phantom_harvest, wash_trading]}}
+  - {tick: 260, type: ledger_tamper, owner: integrity, params: {block: 255}}

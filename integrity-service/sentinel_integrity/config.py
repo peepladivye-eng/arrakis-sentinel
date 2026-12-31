@@ -1,10 +1,10 @@
-"""Parameters and the team's shared entity list (read only, never edited here)."""
+"""Parameters and entity list (self-contained in integrity-service/config)."""
 from pathlib import Path
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-ENTITIES = ROOT.parent / "world-service" / "config" / "entities.yaml"
+ENTITIES = ROOT / "config" / "entities.yaml"
 
 
 def params() -> dict:

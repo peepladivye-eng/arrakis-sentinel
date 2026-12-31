@@ -9,7 +9,7 @@ import yaml
 from .config import ROOT
 from .engine import Engine
 
-SCENARIO = ROOT.parent / "world-service" / "config" / "scenario_demo.yaml"
+SCENARIO = ROOT / "config" / "scenario_demo.yaml"
 TAPES = ROOT / "artifacts" / "tapes"
 
 

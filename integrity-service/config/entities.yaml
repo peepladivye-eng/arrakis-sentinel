@@ -1,0 +1,16 @@
+# Shared entity list (IDs and display names). The team fixes this together;
+# neither developer changes it alone. Positions come from the world seed.
+# IDs are stable across seeds and policies, so the frontend can line up the
+# world feed and the integrity feed by (tick, id).
+outpost:   [[OUT-01, Sietch Tabr], [OUT-02, Red Wall], [OUT-03, Habbanya], [OUT-04, Sietch Jacurutu],
+            [OUT-05, False Wall], [OUT-06, Cave of Birds], [OUT-07, Windsack], [OUT-08, Old Gap]]
+refinery:  [[REF-01, Arrakeen Works], [REF-02, Carthag Works]]
+depot:     [[DEP-01, Shield Depot], [DEP-02, Pan Depot], [DEP-03, Rimwall Depot]]
+vendor:    [[VEN-01, Cistern House], [VEN-02, Deep Well], [VEN-03, Dew Collectors], [VEN-04, Qanat Traders]]
+broker:    [[BRK-01, Guild Exchange], [BRK-02, Free Traders]]
+harvester: [[HRV-01, Crawler 1], [HRV-02, Crawler 2], [HRV-03, Crawler 3], [HRV-04, Crawler 4], [HRV-05, Crawler 5],
+            [HRV-06, Crawler 6], [HRV-07, Crawler 7], [HRV-08, Crawler 8], [HRV-09, Crawler 9], [HRV-10, Crawler 10]]
+carrier:   [[CAR-01, Caravan A], [CAR-02, Caravan B], [CAR-03, Caravan C], [CAR-04, Caravan D]]
+rescuer:   [[RES-01, Carryall 1], [RES-02, Carryall 2], [RES-03, Carryall 3]]
+# 24 sensors: SEN-01 .. SEN-24 (names generated as "Pylon NN")
+sensor_count: 24
