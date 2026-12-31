@@ -1,3 +1,10 @@
 /.idea
 /.venv
+.venv/
 .env
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+integrity-service/artifacts/action_log.sqlite
