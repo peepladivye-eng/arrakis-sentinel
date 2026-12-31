@@ -89,10 +89,11 @@ export function applyRimFresnel(options: ApplyRimFresnelOptions): RimFresnelHand
   const prevOnBeforeCompile = material.onBeforeCompile;
   const prevCacheKey = material.customProgramCacheKey;
 
-  material.customProgramCacheKey = () => `${prevCacheKey ? prevCacheKey() : ''}:arrakis-rim-v1`;
+  material.customProgramCacheKey = () =>
+    `${prevCacheKey ? prevCacheKey.call(material) : ''}:arrakis-rim-v1`;
   material.onBeforeCompile = (shader, renderer) => {
     if (prevOnBeforeCompile) {
-      prevOnBeforeCompile(shader, renderer);
+      prevOnBeforeCompile.call(material, shader, renderer);
     }
     Object.assign(shader.uniforms, uniforms);
     shader.fragmentShader = shader.fragmentShader
