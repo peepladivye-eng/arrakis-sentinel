@@ -64,5 +64,6 @@ python scripts/smoke_deploy.py <world_base_url> <integrity_base_url>
 
 ## Live URLs
 
-- **world-service**: _pending deploy_
-- **integrity-service**: _pending deploy_
+- **world-service**: https://arrakis-sentinel-world.onrender.com (`/api/health`)
+- **integrity-service**: https://arrakis-sentinel-integrity.onrender.com (`/api/health`)
+- **Frontend**: https://arrakis-sentinel.onrender.com
