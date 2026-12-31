@@ -1,6 +1,7 @@
 """REST + WebSocket on :8002. Role checks are a demonstration, not authentication."""
 import asyncio
 import json
+import os
 import sqlite3
 from contextlib import asynccontextmanager
 
@@ -52,9 +53,21 @@ async def lifespan(app: FastAPI):
     task.cancel()
 
 
+DEFAULT_CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+
+def get_cors_origins() -> list[str]:
+    extra = [o.strip().rstrip("/") for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
+    return list(dict.fromkeys([*DEFAULT_CORS_ORIGINS, *extra]))
+
+
 app = FastAPI(title="Arrakis Sentinel integrity service", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-                   allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=get_cors_origins(),
+    allow_methods=["*"],
+    allow_headers=["*", "X-Role"],
+)
 LOG = ROOT / "artifacts" / "action_log.sqlite"
 
 

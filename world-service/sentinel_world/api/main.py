@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import threading
 import time
 from collections import deque
@@ -133,8 +134,19 @@ async def lifespan(_: FastAPI):
     task.cancel()
 
 
+def _cors_origins() -> list[str]:
+    defaults = [o.rstrip("/") for o in PARAMS.api.cors_origins]
+    extra = [o.strip().rstrip("/") for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
+    return list(dict.fromkeys([*defaults, *extra]))
+
+
 app = FastAPI(title="Arrakis Sentinel - world service", version="1.0.0", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=list(PARAMS.api.cors_origins), allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins(),
+    allow_methods=["*"],
+    allow_headers=["*", "X-Role"],
+)
 
 
 @app.get("/api/health")
