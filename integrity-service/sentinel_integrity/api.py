@@ -90,6 +90,7 @@ def bad(e: Exception):
     raise HTTPException(422, str(e))
 
 
+@app.get("/")
 @app.get("/api/health")
 def health():
     return {"status": "ok", "tick": app.state.s.engine.tick}

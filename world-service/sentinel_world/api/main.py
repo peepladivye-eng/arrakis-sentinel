@@ -149,6 +149,7 @@ app.add_middleware(
 )
 
 
+@app.get("/")
 @app.get("/api/health")
 def health() -> dict:
     s = session()
