@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: arrakis-sentinel-world
+    runtime: python
+    plan: free
+    rootDir: world-service
+    buildCommand: pip install .
+    startCommand: uvicorn sentinel_world.api.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: CORS_ORIGINS
+        value: https://arrakis-sentinel.onrender.com
+
+  - type: web
+    name: arrakis-sentinel-integrity
+    runtime: python
+    plan: free
+    rootDir: integrity-service
+    buildCommand: pip install .
+    startCommand: uvicorn sentinel_integrity.api:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: CORS_ORIGINS
+        value: https://arrakis-sentinel.onrender.com
