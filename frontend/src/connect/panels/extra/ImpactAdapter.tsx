@@ -1,18 +1,32 @@
+import { useEffect, useState } from 'react';
 import { connectCopy } from '../../../config/copy/connect.en';
 import type { PanelComponentProps } from '../../../ui/panels/PlaceholderPanel';
-import { ImpactPanel } from '../../../ui/panels/extra/impact/ImpactPanel';
+import {
+  EvidencePanel,
+  type EvidencePanelProps,
+  type EvidencePolicyId,
+} from '../../../ui/panels/extra/impact/EvidencePanel';
+import { loadImpact, mapThisRun, policyLabels, TICKS_PER_DAY, type ImpactFile } from './impactData';
 import { IconButton } from '../../../ui/primitives';
 import { connectRuntime } from '../../runtime';
-import { mapImpactPanelProps } from './mappers';
 
 export function ImpactAdapter({ panelId }: PanelComponentProps) {
   connectRuntime.store.useStore((s) => s.clock.tick);
-  connectRuntime.store.useStore((s) => s.policy.active);
+  const activePolicy = connectRuntime.store.useStore((s) => s.policy.active);
+  const [data, setData] = useState<ImpactFile | null | undefined>(undefined);
+
+  useEffect(() => {
+    let alive = true;
+    void loadImpact().then((d) => {
+      if (alive) setData(d);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const frame = connectRuntime.store.getFrame();
-  const frames = connectRuntime.getFrames();
-  const isMock = connectRuntime.isActiveTapeMock();
-  const props = mapImpactPanelProps(frame, frames, isMock);
+  const state: EvidencePanelProps['state'] = data === undefined ? 'loading' : data === null ? 'unavailable' : 'ready';
 
   return (
     <div data-testid={`panel-${panelId}`} className="relative h-full w-full">
@@ -25,7 +39,15 @@ export function ImpactAdapter({ panelId }: PanelComponentProps) {
           onClick={() => connectRuntime.store.useStore.getState().setFlag('impactOpen', false)}
         />
       </div>
-      <ImpactPanel {...props} className="h-full w-full overflow-auto" />
+      <EvidencePanel
+        state={state}
+        rows={data?.rows ?? []}
+        {...(data ? { seeds: data.seeds, simDays: Math.round(data.ticksPerRun / TICKS_PER_DAY) } : {})}
+        activePolicyId={activePolicy as EvidencePolicyId}
+        policyLabels={policyLabels}
+        thisRun={mapThisRun(frame)}
+        className="h-full w-full overflow-auto"
+      />
     </div>
   );
 }

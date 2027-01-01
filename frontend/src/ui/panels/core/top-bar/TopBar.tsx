@@ -85,7 +85,7 @@ export function TopBar({
       ) : (
         <div className="flex h-full items-center justify-between gap-3 overflow-hidden">
 
-          {/* â”€â”€ LEFT: Brand + mock badge + role â”€â”€ */}
+          {/* LEFT: brand, mock badge, role */}
           <div className="flex shrink-0 items-center gap-2">
             <div className="flex items-center gap-1.5">
               <RegistryIcon name="brand-dark" width={18} height={18} aria-hidden="true" />
@@ -100,7 +100,7 @@ export function TopBar({
             )}
             {role && (
               <span
-                className="hidden shrink-0 items-center rounded px-1.5 py-0.5 font-mono text-xs uppercase lg:inline-flex"
+                className="hidden shrink-0 items-center rounded px-1.5 py-0.5 font-mono text-xs uppercase min-[2200px]:inline-flex"
                 style={{ background: 'var(--semantic-surface-selected)', color: 'var(--semantic-accent-interactive)' }}
               >
                 {role}
@@ -112,7 +112,7 @@ export function TopBar({
             <PanelEmptyState message={coreCopy.core.topBar.empty} testId="top-bar-empty" />
           ) : (
             <>
-              {/* â”€â”€ CENTER: Health gauge + KPIs â”€â”€ */}
+              {/* CENTER: health gauge + KPIs (KPIs only where they fit) */}
               <div className="flex min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden">
                 <div
                   className="flex shrink-0 items-center"
@@ -120,7 +120,7 @@ export function TopBar({
                 >
                   <Gauge value={clampedHealth} min={0} max={100} size={28} tone={ringTone} label="" unit={coreCopy.core.common.percentSuffix} />
                 </div>
-                <div className="hidden items-center gap-1 lg:flex">
+                <div className="hidden items-center gap-1 min-[2200px]:flex">
                   {kpis.map((kpi) => (
                     <Chip key={kpi.id} active tone={kpi.tone} className="px-2 py-0.5">
                       <span className="text-text-dim">{kpi.label}</span>
@@ -130,7 +130,7 @@ export function TopBar({
                 </div>
               </div>
 
-              {/* â”€â”€ RIGHT: Clock Â· Play/Speed Â· Policy Â· Actions â”€â”€ */}
+              {/* RIGHT: clock, play/speed, policy, actions */}
               <div className="flex shrink-0 items-center gap-2">
 
                 {/* Mission clock */}
@@ -163,7 +163,7 @@ export function TopBar({
                         tone="spice"
                         onClick={() => onSpeedChange?.(opt.value)}
                         className="px-1.5 py-0.5"
-                        title={keyHint ? `${opt.value}Ã— (${keyHint})` : `${opt.value}Ã—`}
+                        title={keyHint ? `${opt.value}\u00d7 (${keyHint})` : `${opt.value}\u00d7`}
                       >
                         <span className="tabular-nums">{opt.value}{coreCopy.core.topBar.speedFormat}</span>
                       </Chip>

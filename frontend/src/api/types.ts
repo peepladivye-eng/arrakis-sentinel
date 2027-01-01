@@ -235,6 +235,8 @@ export interface PresetInfo {
 export interface Snapshot {
   service?: 'world' | 'integrity';
   tick: number;
+  /** Length of the running scenario (live world service only; recorded tapes use the tape length). */
+  ticks_total?: number;
   sim_time: number; // integer sim minutes
   speed: number;
   policy: PolicyName;

@@ -4,7 +4,7 @@ import { coreCopy } from '../../../../config/copy/core.en';
 import { Badge, Panel, Stat } from '../../../primitives';
 import { PanelEmptyState, PanelErrorState } from '../shared/state';
 
-/** @deprecated Use WaterForecastProps instead. */
+/** One outpost: tank and capacity in kL, forecast quantiles as fractions of capacity. */
 export interface OutpostWaterRow {
   id: string;
   label: string;
@@ -23,7 +23,7 @@ export interface ForecastPoint {
   p90: number;
 }
 
-/** @deprecated compat shim – use WaterForecastProps directly */
+/** Per-outpost rows (lowest forecast first) and selection. */
 export interface WaterPanelCompatProps {
   outposts?: readonly OutpostWaterRow[];
   selectedOutpostId?: string | null;
@@ -37,6 +37,9 @@ export interface WaterForecastProps extends WaterPanelCompatProps {
   watchKl?: number;
   floorKl?: number;
   horizonHours?: number;
+  /** Water already on its way to outposts. */
+  inTransitKl?: number;
+  shipmentsCount?: number;
   isMock?: boolean;
   error?: string | null;
   onRetry?: () => void;
@@ -47,7 +50,7 @@ export interface WaterForecastProps extends WaterPanelCompatProps {
 export type WaterPanelProps = WaterForecastProps;
 
 const CHART_W = 420;
-const CHART_H = 180;
+const CHART_H = 130;
 const MARGIN = { top: 12, right: 16, bottom: 32, left: 44 };
 
 function statusTone(s: 'stable' | 'low' | 'critical'): 'trust' | 'warn' | 'threat' {
@@ -75,6 +78,11 @@ export function WaterPanel({
   watchKl = 40,
   floorKl = 20,
   horizonHours = 24,
+  inTransitKl = 0,
+  shipmentsCount = 0,
+  outposts = [],
+  selectedOutpostId = null,
+  onSelectOutpost,
   isMock = false,
   error = null,
   onRetry,
@@ -261,6 +269,40 @@ export function WaterPanel({
                 </span>
               </div>
             </>
+          )}
+
+          {shipmentsCount > 0 && (
+            <div className="font-mono text-xs text-water" data-testid="water-in-transit">
+              {coreCopy.core.water.inTransit(inTransitKl, shipmentsCount)}
+            </div>
+          )}
+
+          {outposts.length > 0 && (
+            <div className="flex flex-col gap-1" data-testid="water-outposts">
+              <div className="font-mono text-xs uppercase tracking-wide text-text-dim">
+                {coreCopy.core.water.atRiskHeading}
+              </div>
+              {outposts.map((o) => {
+                const nowFrac = o.capacityKl > 0 ? o.tankKl / o.capacityKl : 0;
+                const tone = o.shortage || o.p10 < 0.15 ? 'text-threat' : o.p10 < 0.3 ? 'text-warn' : 'text-trust';
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    onClick={() => onSelectOutpost?.(o.id)}
+                    className={`grid grid-cols-[1fr_auto_auto] items-center gap-2 rounded border px-2 py-1 text-left font-mono text-xs transition-colors duration-fast ${
+                      selectedOutpostId === o.id ? 'border-water bg-surface-2' : 'border-line bg-surface-1 hover:border-water'
+                    }`}
+                  >
+                    <span className="truncate text-text">{o.label}</span>
+                    <span className="tabular-nums text-text-dim">
+                      {coreCopy.core.water.nowShort} {Math.round(nowFrac * 100)}%
+                    </span>
+                    <span className={`tabular-nums ${tone}`}>{Math.round(o.p10 * 100)}%</span>
+                  </button>
+                );
+              })}
+            </div>
           )}
         </div>
       )}

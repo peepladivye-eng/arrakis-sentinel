@@ -10,6 +10,8 @@ export interface PresentationToggleProps {
   readonly defaultActive?: boolean;
   readonly onToggle?: (active: boolean) => void;
   readonly target?: HTMLElement | null;
+  /** Hide the scale hint (top bar use). */
+  readonly compact?: boolean;
   readonly className?: string;
 }
 
@@ -20,6 +22,7 @@ export function PresentationToggle({
   defaultActive = false,
   onToggle,
   target,
+  compact = false,
   className = '',
 }: PresentationToggleProps) {
   const [internalActive, setInternalActive] = useState<boolean>(defaultActive);
@@ -56,7 +59,7 @@ export function PresentationToggle({
         className="whitespace-nowrap"
       >
         <span>{copy.label}</span>
-        <span className="tabular-nums opacity-80">{copy.scaleLabel}</span>
+        {!compact && <span className="tabular-nums opacity-80">{copy.scaleLabel}</span>}
       </Chip>
     </div>
   );

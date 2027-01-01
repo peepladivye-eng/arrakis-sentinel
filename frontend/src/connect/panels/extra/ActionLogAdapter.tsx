@@ -4,7 +4,7 @@ import { copy } from '../../../config/copy';
 import type { PanelComponentProps } from '../../../ui/panels/PlaceholderPanel';
 import { Badge, Chip, Panel } from '../../../ui/primitives';
 import { connectRuntime } from '../../runtime';
-import { LedgerEditorAdapter } from './LedgerEditorAdapter';
+import { LedgerAuditAdapter } from './LedgerAuditAdapter';
 import { ParetoAdapter } from './ParetoAdapter';
 import { ReplayAdapter } from './ReplayAdapter';
 import { RescueAdapter } from './RescueAdapter';
@@ -31,7 +31,7 @@ export function ActionLogAdapter({ panelId }: PanelComponentProps) {
             </Chip>
           ))}
         </div>
-        {tab === 'ledger' && <LedgerEditorAdapter />}
+        {tab === 'ledger' && <LedgerAuditAdapter panelId="ledger-editor" tick={0} role="auditor" />}
         {tab === 'replay' && <ReplayAdapter />}
         {tab === 'pareto' && <ParetoAdapter />}
         {tab === 'rescue' && <RescueAdapter />}

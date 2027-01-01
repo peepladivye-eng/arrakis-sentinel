@@ -14,6 +14,38 @@ import type { ThreatAlert, ThreatHotspot, ThreatPanelProps } from '../../../ui/p
 import type { TimelineEventMarker, TimelineLanePoint, TimelineProps } from '../../../ui/panels/core/timeline/Timeline';
 import type { TopBarKpi, TopBarProps, TopBarSpeed } from '../../../ui/panels/core/top-bar/TopBar';
 import type { OutpostWaterRow, WaterPanelProps } from '../../../ui/panels/core/water-ledger/WaterPanel';
+import type { AssetIntegrityPanelProps, IntegrityStatus } from '../../../ui/panels/core/asset-integrity';
+
+/** Trust is reported in [0, 1]; panels show it as a whole percentage. */
+export function trustPct(trust: number): number {
+  return Math.round(Math.max(0, Math.min(1, trust)) * 100);
+}
+
+/**
+ * Asset integrity = mean trust of every live entity that carries a trust score
+ * (sensors, counterparties, fleet), the lowest one, and how many are quarantined.
+ */
+export function mapAssetIntegrityProps(
+  frame: Snapshot | null,
+): Omit<AssetIntegrityPanelProps, 'testId'> {
+  const empty = { integrityPct: null, status: 'ok' as IntegrityStatus, lowestEntityLabel: null, lowestEntityPct: null };
+  if (!frame) return empty;
+  const scored = frame.entities.filter((e) => e.status !== 'lost' && Number.isFinite(e.trust));
+  if (scored.length === 0) return empty;
+  const mean = scored.reduce((sum, e) => sum + e.trust, 0) / scored.length;
+  let lowest = scored[0] as EntityBase;
+  for (const e of scored) if (e.trust < lowest.trust) lowest = e;
+  const quarantined = scored.filter((e) => e.status === 'quarantined').length;
+  const status: IntegrityStatus =
+    quarantined >= 3 || mean < 0.6 ? 'critical' : quarantined > 0 || mean < 0.8 ? 'watch' : 'ok';
+  return {
+    integrityPct: trustPct(mean),
+    status,
+    lowestEntityLabel: lowest.name,
+    lowestEntityPct: trustPct(lowest.trust),
+    quarantinedCount: quarantined,
+  };
+}
 
 type CoreStatus = 'ok' | 'degraded' | 'quarantined' | 'lost';
 
@@ -143,10 +175,11 @@ export function mapThreatPanelProps(
     return {
       id,
       cellLabel: hs.label ?? `C${hs.cell[0]}:${hs.cell[1]}`,
-      probability: hs.p,
+      // Risk index (calibrated probability scaled to [0, 1]); raw 2-hour probabilities are small.
+      probability: typeof hs.r === 'number' ? hs.r : hs.p,
       etaMinutes: hs.eta_ticks * TICK_MINUTES,
       drivers: hs.drivers,
-      score: 0,
+      score: Math.round(hs.p * 1000) / 10,
     };
   });
 
@@ -154,8 +187,11 @@ export function mapThreatPanelProps(
   const stormEta = stormEvent
     ? Math.max(0, (stormEvent.end - frame.tick) * TICK_MINUTES)
     : null;
+  const stormActive = Boolean(stormEvent) || frame.storms.some((s) => s.intensity > 0.3);
 
-  const alerts: ThreatAlert[] = frame.alerts.slice(0, 4).map((alert) => ({
+  // World alerts only (ids start with W; integrity alerts live in the integrity panel), newest first.
+  const worldAlerts = frame.alerts.filter((a) => a.id.startsWith('W')).slice(-3).reverse();
+  const alerts: ThreatAlert[] = worldAlerts.map((alert) => ({
     id: alert.id,
     severity: alert.severity,
     text: alert.text,
@@ -164,7 +200,7 @@ export function mapThreatPanelProps(
   return {
     hotspots,
     storm: {
-      active: Boolean(stormEvent),
+      active: stormActive,
       etaMinutes: stormEta,
       heading: typeof stormEvent?.params.edge === 'string' ? stormEvent.params.edge : undefined,
     },
@@ -189,25 +225,75 @@ export function mapWaterPanelProps(
     };
   }
 
-  const outposts: OutpostWaterRow[] = frame.entities
+  // Tanks are reported in litres; forecasts are fractions of capacity at +24 ticks (6 h).
+  const rows: OutpostWaterRow[] = frame.entities
     .filter((entity) => entity.kind === 'outpost')
-    .map((entity) => ({
-      id: entity.id,
-      label: entity.name,
-      tankKl: entity.tank_l ?? 0,
-      capacityKl: entity.cap_l ?? 1000,
-      p10: entity.forecast?.p10 ?? 0.5,
-      p50: entity.forecast?.p50 ?? 0.5,
-      p90: entity.forecast?.p90 ?? 0.5,
-      shortage: entity.shortage ?? false,
-    }));
+    .map((entity) => {
+      const capKl = (entity.cap_l ?? 0) / 1000;
+      const tankKl = (entity.tank_l ?? 0) / 1000;
+      const nowFrac = capKl > 0 ? tankKl / capKl : 0;
+      return {
+        id: entity.id,
+        label: entity.name,
+        tankKl,
+        capacityKl: capKl,
+        p10: entity.forecast?.p10 ?? nowFrac,
+        p50: entity.forecast?.p50 ?? nowFrac,
+        p90: entity.forecast?.p90 ?? nowFrac,
+        shortage: entity.shortage ?? false,
+      };
+    });
+
+  const reserveKl = rows.reduce((s, r) => s + r.tankKl, 0);
+  const capKl = rows.reduce((s, r) => s + r.capacityKl, 0);
+  const at = (q: 'p10' | 'p50' | 'p90') => rows.reduce((s, r) => s + r[q] * r.capacityKl, 0);
+  const minP10 = rows.length > 0 ? Math.min(...rows.map((r) => r.p10)) : 1;
+  const reserveStatus: 'stable' | 'low' | 'critical' =
+    rows.some((r) => r.shortage) || minP10 < 0.15 ? 'critical' : minP10 < 0.3 ? 'low' : 'stable';
+  const inTransitKl = frame.shipments.reduce((s, sh) => s + sh.kl, 0);
 
   return {
-    outposts,
+    reserveKl,
+    reserveStatus,
+    forecastPoints:
+      rows.length > 0
+        ? [
+            { offsetH: 0, p10: reserveKl, p50: reserveKl, p90: reserveKl },
+            { offsetH: WATER_HORIZON_H, p10: at('p10'), p50: at('p50'), p90: at('p90') },
+          ]
+        : [],
+    watchKl: capKl * 0.3,
+    floorKl: capKl * 0.15,
+    horizonHours: WATER_HORIZON_H,
+    inTransitKl,
+    shipmentsCount: frame.shipments.length,
+    outposts: [...rows].sort((a, b) => a.p10 - b.p10).slice(0, 4),
     selectedOutpostId: selectedEntityId,
     isMock,
   };
 }
+
+/** The world service forecasts tanks 24 ticks (6 sim hours) ahead. */
+const WATER_HORIZON_H = 6;
+
+const SEVERITY_RANK: Record<string, number> = { critical: 0, warn: 1, warning: 1, info: 2 };
+
+/** Most severe markers first, skipping any that would sit on top of one already shown. */
+function pickMarkers(markers: readonly TimelineEventMarker[], span: number): TimelineEventMarker[] {
+  const minGap = Math.max(1, span * 0.05);
+  const ranked = [...markers].sort(
+    (a, b) => (SEVERITY_RANK[a.severity] ?? 3) - (SEVERITY_RANK[b.severity] ?? 3) || a.tick - b.tick,
+  );
+  const kept: TimelineEventMarker[] = [];
+  for (const m of ranked) {
+    if (kept.length >= 10) break;
+    if (kept.every((k) => Math.abs(k.tick - m.tick) >= minGap)) kept.push(m);
+  }
+  return kept.sort((a, b) => a.tick - b.tick);
+}
+
+/** Hotspot probabilities are P(attack within 2 h) = 8 ticks of 15 sim minutes. */
+const FORECAST_WINDOW_TICKS = 8;
 
 export interface IntegrityMappedResult
   extends Omit<IntegrityPanelProps, 'onSelectBlock' | 'onSelectEntity' | 'testId'> {
@@ -357,6 +443,7 @@ export function mapTimelineProps(
 
   if (frames.length > 0) {
     for (const f of frames) {
+      if (!f) continue;
       for (const alert of f.alerts) {
         if (alert.tick === f.tick && !seenTicks.has(alert.id)) {
           seenTicks.add(alert.id);
@@ -383,19 +470,24 @@ export function mapTimelineProps(
   }
 
   const currentTick = frame?.tick ?? fallbackTick;
+  // Forecast: highest hotspot P(worm attack within 2 h). Observed: 1 if a worm attack
+  // actually happened in the following 2 h (8 ticks), known only once that window has played.
   const lane: TimelineLanePoint[] = [];
   if (frames.length > 0) {
-    const stride = Math.max(1, Math.floor(frames.length / 48));
+    const stride = Math.max(1, Math.floor(frames.length / 96));
     for (let i = 0; i < frames.length; i += stride) {
       const f = frames[i];
       if (!f) continue;
-      const peakRisk = f.hotspots[0]?.p ?? 0.2;
+      const peak = f.hotspots.reduce((m, h) => Math.max(m, h.p), 0);
+      const later = frames[i + FORECAST_WINDOW_TICKS];
       lane.push({
         tick: f.tick,
-        forecast: peakRisk,
+        forecast: peak,
         actual:
-          f.tick <= currentTick
-            ? Math.max(0, Math.min(1, peakRisk * 0.94 + (f.kpis.harvesters_lost > 0 ? 0.12 : 0)))
+          later && later.tick <= currentTick
+            ? later.kpis.worm_events > f.kpis.worm_events
+              ? 1
+              : 0
             : null,
       });
     }
@@ -406,7 +498,7 @@ export function mapTimelineProps(
     maxTick: Math.max(clock.maxTick, frames.length > 0 ? frames.length : currentTick),
     currentTick,
     playing: clock.playing,
-    markers: markers.slice(0, 8),
+    markers: pickMarkers(markers, Math.max(clock.maxTick, frames.length, currentTick) - clock.minTick),
     lane,
     isMock,
     markerMeta,
@@ -479,7 +571,8 @@ function buildTelemetry(entity: EntityBase): EntityTelemetryField[] {
     fields.push({ label: 'CARGO', value: entity.cargo_t.toFixed(1), unit: coreCopy.core.common.tonnesSuffix });
   }
   if (entity.fuel !== undefined) {
-    fields.push({ label: 'FUEL', value: Math.round(entity.fuel), unit: coreCopy.core.common.percentSuffix });
+    // Fuel is reported as a fraction of the tank.
+    fields.push({ label: 'FUEL', value: Math.round(entity.fuel * 100), unit: coreCopy.core.common.percentSuffix });
   }
   if (entity.tank_l !== undefined && entity.cap_l !== undefined) {
     fields.push({ label: 'TANK', value: `${Math.round(entity.tank_l)}/${Math.round(entity.cap_l)}`, unit: coreCopy.core.common.kilolitresSuffix });

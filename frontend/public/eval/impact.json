@@ -1,0 +1,128 @@
+{
+  "generatedFrom": [
+    "world-service/artifacts/eval/ablation.json",
+    "integrity-service/artifacts/eval/fraud_ablation.json"
+  ],
+  "seeds": {
+    "first": 71,
+    "last": 90,
+    "count": 20
+  },
+  "integritySeeds": [
+    71,
+    90
+  ],
+  "ticksPerRun": 672,
+  "arms": [
+    "baseline",
+    "sentinel_no_trust",
+    "sentinel_full"
+  ],
+  "rows": [
+    {
+      "id": "spice_delivered_t",
+      "label": "Spice delivered",
+      "unit": "t",
+      "betterWhen": "higher",
+      "decimals": 0,
+      "values": [
+        571.8464522138509,
+        687.7842321497379,
+        688.8182027893054
+      ],
+      "diff": {
+        "mean": 116.97175057545459,
+        "lo": 88.57041770948919,
+        "hi": 143.3974375394141,
+        "significant": true
+      },
+      "source": "world"
+    },
+    {
+      "id": "harvesters_lost",
+      "label": "Harvesters lost",
+      "unit": "",
+      "betterWhen": "lower",
+      "decimals": 2,
+      "values": [
+        3.6,
+        1.4,
+        1.15
+      ],
+      "diff": {
+        "mean": -2.45,
+        "lo": -3,
+        "hi": -1.95,
+        "significant": true
+      },
+      "source": "world"
+    },
+    {
+      "id": "water_shortage_hours",
+      "label": "Water-shortage outpost-hours",
+      "unit": "h",
+      "betterWhen": "lower",
+      "decimals": 1,
+      "values": [
+        1.125,
+        0,
+        0
+      ],
+      "diff": {
+        "mean": -1.125,
+        "lo": -1.7625,
+        "hi": -0.5375,
+        "significant": true
+      },
+      "source": "world"
+    },
+    {
+      "id": "net_profit",
+      "label": "Net profit before fraud",
+      "unit": "SOL",
+      "betterWhen": "higher",
+      "decimals": 0,
+      "values": [
+        381931.4329377848,
+        651468.1344944153,
+        672000.5919632411
+      ],
+      "diff": {
+        "mean": 290069.1590254562,
+        "lo": 224537.55406946532,
+        "hi": 352647.2754734472,
+        "significant": true
+      },
+      "source": "world"
+    },
+    {
+      "id": "fraud_loss",
+      "label": "Fraud loss",
+      "unit": "SOL",
+      "betterWhen": "lower",
+      "decimals": 0,
+      "values": [
+        382235,
+        382235,
+        309408
+      ],
+      "diff": {
+        "mean": -72827,
+        "lo": -82055,
+        "hi": -63276,
+        "significant": true
+      },
+      "source": "integrity"
+    }
+  ],
+  "assumptions": {
+    "spice_price": 1200,
+    "machine_loads": 6,
+    "c_fuel": 9,
+    "shortage_penalty_per_outpost_hour": 250,
+    "thumper_cost": 300,
+    "water_price_per_kl": 40,
+    "note": "fraud loss is excluded here; it is reported by the integrity service"
+  },
+  "note": "Simulation results: synthetic, seeded worlds. Mean over test seeds; difference is Sentinel + Trust minus Baseline with a 95% paired bootstrap interval."
+}

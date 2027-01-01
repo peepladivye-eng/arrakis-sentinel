@@ -38,7 +38,7 @@ Fraud detection, trust scores, a tamper-evident ledger, escrow and roles. All da
 | `.gitignore` | Keeps the action log out of Git |
 | `../.github/workflows/integrity.yml` | Runs lint and tests on GitHub |
 
-### Run
+### Run (Python 3.12+, the team uses 3.13)
     pip install -e ".[dev]"
     python -m pytest
     python -m uvicorn sentinel_integrity.api:app --port 8002

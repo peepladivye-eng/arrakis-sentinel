@@ -1,14 +1,14 @@
-# Arrakis Sentinel - world service (Dev 1)
+# Arrakis Sentinel - world service
 
 The world half of Arrakis Sentinel (Dunesday Track 2): a deterministic desert simulation with a calibrated
 worm-risk model, storm nowcast, water forecast and allocation, profit-aware harvest planning, rescue dispatch,
 thumpers, sensor spoof detection and self-healing. It hands the frontend a schema, a REST + WebSocket API and
-recorded tapes. Fraud, ledger, escrow and roles are the integrity service's (Dev 2).
+recorded tapes. Fraud, ledger, escrow and roles are the integrity service's.
 
 ## Run it
 
 ```bash
-pip install -e ".[dev]"     # Python 3.11+
+pip install -e ".[dev]"     # Python 3.12+ (the team uses 3.13)
 make dev                    # API + WebSocket on http://localhost:8001 (demo scenario, seed 2027)
 make check                  # lint + 34 tests + presets
 make sim                    # 7 sim days x 3 policies, KPIs, tape hash twice (determinism)

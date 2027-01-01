@@ -4,7 +4,7 @@ T <- T + eta_up (1 - T)(1 - e) - eta_down T e
 
 Evidence e in [0,1] is event-based with no memory. Below `quarantine_below` an
 entity is quarantined until it recovers above `release_above`.
-In the world service the trust store holds SENSOR trust (owned by Dev 1).
+In the world service the trust store holds SENSOR trust.
 Counterparty trust (refineries, depots, vendors) belongs to the integrity
 service; the world service keeps it at T0 unless an external feed sets it.
 """

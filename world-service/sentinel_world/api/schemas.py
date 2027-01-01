@@ -204,6 +204,7 @@ class ModelInfo(Strict):
 class Snapshot(Strict):
     service: Literal["world"]
     tick: int
+    ticks_total: int = Field(description="Length of the running scenario in ticks (288 for the demo)")
     sim_time: int
     speed: int
     policy: PolicyName

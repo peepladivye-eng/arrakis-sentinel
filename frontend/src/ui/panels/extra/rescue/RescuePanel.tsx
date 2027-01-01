@@ -66,6 +66,8 @@ export interface RescueDispatchProps {
   targetUnit?: RescueTarget | null;
   dispatchStatus: 'idle' | 'dispatched' | 'en_route';
   onDispatch?: () => void;
+  /** Overrides the default status footer text. */
+  footerNote?: string;
   isMock?: boolean;
   title?: string;
   className?: string;
@@ -97,6 +99,7 @@ export function RescueDispatchPanel({
   targetUnit = null,
   dispatchStatus,
   onDispatch,
+  footerNote,
   isMock = false,
   title = copy.title,
   className = '',
@@ -195,7 +198,8 @@ export function RescueDispatchPanel({
           </div>
         </div>
 
-        {/* Dispatch button */}
+        {/* Dispatch button (only when a dispatch handler is wired) */}
+        {onDispatch && (
         <button
           type="button"
           disabled={!canDispatch}
@@ -207,9 +211,10 @@ export function RescueDispatchPanel({
           <span>{copy.dispatchButton}</span>
           <RegistryIcon name="activity" aria-hidden="true" className="h-4 w-4" />
         </button>
+        )}
 
         {/* Status footer */}
-        <p className="font-sans text-xs text-text-dim">{statusFooter(dispatchStatus)}</p>
+        <p className="font-sans text-xs text-text-dim">{footerNote ?? statusFooter(dispatchStatus)}</p>
       </div>
     </Panel>
   );

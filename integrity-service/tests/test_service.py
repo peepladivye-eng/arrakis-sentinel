@@ -33,6 +33,7 @@ def test_roles_edit_and_acknowledge(tmp_path, monkeypatch):
         assert c.post("/api/control", json={"action": "set_policy", "value": "x"}, headers=boss).status_code == 422
         r = c.post("/api/ledger/edit", json={"block": 2, "tx": 0, "field": "amount_solari", "value": 1}, headers=boss)
         assert r.json()["first_bad"] == 2
+        assert c.get("/api/state").json()["ledger_head"]["first_bad"] == 2
         assert c.post("/api/ledger/acknowledge", headers=boss).json()["first_bad"] is None
         assert c.get("/api/state").status_code == 200
         assert c.get("/api/actions", headers={"x-role": "auditor"}).json()

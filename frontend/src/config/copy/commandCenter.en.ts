@@ -24,9 +24,11 @@ export const commandCenterCopy = {
     statusWatch: 'WATCH',
     statusCritical: 'CRITICAL',
     lowestLabel: 'LOWEST',
+    meanLabel: 'MEAN TRUST',
+    quarantinedLabel: 'QUARANTINED',
   },
   solariReserve: {
-    title: 'SOLARI RESERVE',
+    title: 'NET PROFIT',
     unit: 'SOL',
   },
   mapNav: {

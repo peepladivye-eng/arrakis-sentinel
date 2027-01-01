@@ -8,6 +8,8 @@ export interface AssetIntegrityPanelProps {
   status: IntegrityStatus;
   lowestEntityLabel: string | null;
   lowestEntityPct: number | null;
+  /** Entities currently quarantined (low trust). */
+  quarantinedCount?: number;
   testId?: string;
 }
 
@@ -28,6 +30,7 @@ export function AssetIntegrityPanel({
   status,
   lowestEntityLabel,
   lowestEntityPct,
+  quarantinedCount,
   testId = 'panel-asset-integrity',
 }: AssetIntegrityPanelProps) {
   const action = (
@@ -43,7 +46,7 @@ export function AssetIntegrityPanel({
     >
       <div className="flex flex-col gap-2">
         <Stat
-          label=""
+          label={commandCenterCopy.assetIntegrity.meanLabel}
           value={integrityPct !== null ? String(Math.round(integrityPct)) : '—'}
           unit={commandCenterCopy.assetIntegrity.unit}
           tone={statusTone(status)}
@@ -55,7 +58,19 @@ export function AssetIntegrityPanel({
               {commandCenterCopy.assetIntegrity.lowestLabel}
             </span>
             <span className="text-text">{lowestEntityLabel}</span>
-            <span className="tabular-nums text-text">{lowestEntityPct}%</span>
+            <span className={`tabular-nums ${lowestEntityPct < 50 ? 'text-threat' : 'text-text'}`}>
+              {lowestEntityPct}%
+            </span>
+          </div>
+        )}
+        {quarantinedCount !== undefined && (
+          <div className="flex items-center gap-1 font-mono text-xs">
+            <span style={{ color: 'var(--semantic-text-secondary)' }}>
+              {commandCenterCopy.assetIntegrity.quarantinedLabel}
+            </span>
+            <span className="tabular-nums text-text" data-testid="asset-integrity-quarantined">
+              {quarantinedCount}
+            </span>
           </div>
         )}
       </div>

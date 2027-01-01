@@ -102,7 +102,7 @@ export function Shell({ role, tick, visibleOverlays }: ShellProps) {
         {floating.visible && floating.panels.length > 0 && (
           <div
             data-region="floating"
-            className="absolute bottom-0 right-0 flex flex-col gap-margin"
+            className={`absolute ${floating.anchor === 'top' ? 'top-0' : 'bottom-0'} right-0 flex flex-col gap-margin`}
             style={right.visible && right.widthPx !== undefined ? { right: `${right.widthPx + 16}px` } : undefined}
           >
             {sortedPanels(floating).map(renderPanel)}

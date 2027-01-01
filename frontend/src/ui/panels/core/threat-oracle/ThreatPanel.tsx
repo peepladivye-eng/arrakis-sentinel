@@ -83,6 +83,7 @@ export function ThreatPanel({
         active={upperBound}
         tone={upperBound ? 'warn' : 'neutral'}
         onClick={() => onToggleUpperBound?.(!upperBound)}
+        className="whitespace-nowrap"
       >
         <span className="sr-only">{coreCopy.core.threat.upperBoundLabel}: </span>
         {upperBound ? coreCopy.core.threat.upperBoundLabel : coreCopy.core.threat.ninetiethPctLabel}
@@ -91,6 +92,7 @@ export function ThreatPanel({
         active={calibrated}
         tone={calibrated ? 'trust' : 'warn'}
         onClick={() => onToggleCalibration?.(!calibrated)}
+        className="whitespace-nowrap"
       >
         <span className="sr-only">{coreCopy.core.threat.calibrationToggleLabel}: </span>
         {calibrated ? coreCopy.core.threat.calibrated : coreCopy.core.threat.raw}
@@ -171,7 +173,7 @@ export function ThreatPanel({
                         {spot.cellLabel}
                       </span>
                       {spot.drivers.length > 0 && (
-                        <span className="truncate font-sans text-xs text-text-dim">
+                        <span className="block truncate font-sans text-xs text-text-dim" title={spot.drivers.map((d) => reasonLabel(d)).join(', ')}>
                           {spot.drivers.map((d) => reasonLabel(d)).join(', ')}
                         </span>
                       )}
@@ -179,8 +181,8 @@ export function ThreatPanel({
                     <Badge tone={tone} icon={hotspotIcon(spot.probability)}>
                       <span className="tabular-nums">{spot.probability.toFixed(2)}</span>
                     </Badge>
-                    <span className="font-mono text-sm tabular-nums font-semibold text-text">
-                      {spot.score}
+                    <span className="font-mono text-xs tabular-nums text-text">
+                      {spot.score.toFixed(1)}%
                     </span>
                     <RegistryIcon name="crosshair" aria-hidden="true" className="h-3.5 w-3.5 text-text-dim" />
                   </div>

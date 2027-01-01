@@ -1,10 +1,15 @@
 ﻿import type { Snapshot } from '../../../api/types';
 import { connectCopy } from '../../../config/copy/connect.en';
 import type { ImpactAssumption, ImpactPanelProps, PolicyImpactMetrics } from '../../../ui/panels/extra/impact/ImpactPanel';
-import type { LedgerBlock, LedgerEditorProps } from '../../../ui/panels/extra/ledger-editor/LedgerEditor';
 import type { ParetoPanelProps, ParetoPlan } from '../../../ui/panels/extra/pareto/ParetoPanel';
 import type { ReplayPanelProps, ReplayTickEntry } from '../../../ui/panels/extra/replay/ReplayPanel';
-import type { RescueAssignment, RescuePanelProps, UnsavedHarvester } from '../../../ui/panels/extra/rescue/RescuePanel';
+import type {
+  RescueAssignment,
+  RescueDispatchProps,
+  RescuePanelProps,
+  UnsavedHarvester,
+} from '../../../ui/panels/extra/rescue/RescuePanel';
+import { extraCopy } from '../../../config/copy/extra.en';
 
 function emptyMetrics(policy: Snapshot['policy']): PolicyImpactMetrics {
   return {
@@ -155,6 +160,57 @@ export function mapRescuePanelProps(
   };
 }
 
+const MINUTES_PER_TICK = 15;
+
+/** Latest rescue the world planner dispatched (or a crawler it could not reach), as the field crew sees it. */
+export function mapRescueDispatchProps(
+  frame: Snapshot | null,
+  isMock: boolean,
+): Pick<RescueDispatchProps, 'targetUnit' | 'dispatchStatus' | 'isMock' | 'footerNote'> {
+  const c = extraCopy.extra.rescueDispatch;
+  if (!frame) return { targetUnit: null, dispatchStatus: 'idle', isMock };
+  const name = (id: string) => frame.entities.find((e) => e.id === id)?.name ?? id;
+  const assignments = [...(frame.rescue?.assignments ?? [])].sort((a, b) => b.tick - a.tick);
+  const latest = assignments[0];
+  if (latest) {
+    const remaining = Math.max(0, latest.eta - (frame.tick - latest.tick));
+    const harvester = frame.entities.find((e) => e.id === latest.harvester_id);
+    return {
+      targetUnit: {
+        unitId: latest.harvester_id,
+        unitLabel: name(latest.harvester_id),
+        sectorLabel: `${c.rescuerPrefix}: ${name(latest.rescuer_id)}`,
+        statusNote: harvester?.status ?? '',
+        alertSeverity: 'critical',
+        crewCount: 0,
+        distanceKm: 0,
+        etaMinutes: remaining * MINUTES_PER_TICK,
+      },
+      dispatchStatus: remaining > 0 ? 'en_route' : 'dispatched',
+      isMock,
+    };
+  }
+  const unsaved = frame.rescue?.unsaved?.[0];
+  if (unsaved) {
+    return {
+      targetUnit: {
+        unitId: unsaved.harvester_id,
+        unitLabel: name(unsaved.harvester_id),
+        sectorLabel: '',
+        statusNote: c.unsavedNote(unsaved.shortfall_ticks * MINUTES_PER_TICK),
+        alertSeverity: 'critical',
+        crewCount: 0,
+        distanceKm: 0,
+        etaMinutes: 0,
+      },
+      dispatchStatus: 'idle',
+      isMock,
+      footerNote: c.unsavedNote(unsaved.shortfall_ticks * MINUTES_PER_TICK),
+    };
+  }
+  return { targetUnit: null, dispatchStatus: 'idle', isMock, footerNote: c.quietNote };
+}
+
 export function mapReplayPanelProps(
   frame: Snapshot | null,
   frames: readonly Snapshot[],
@@ -206,69 +262,6 @@ export function mapReplayPanelProps(
     unitLabel: unit?.name ?? unit?.id,
     entries,
     warningTick,
-    dataSource: isMock ? 'mock' : 'measured',
-  };
-}
-
-export function mapLedgerEditorProps(
-  frame: Snapshot | null,
-  frames: readonly Snapshot[],
-  judgeMode: boolean,
-  isMock: boolean,
-  editedBlocks: Readonly<Record<number, string>> = {},
-): Omit<LedgerEditorProps, 'onEditBlock' | 'onVerify' | 'className'> {
-  if (!frame) {
-    return { blocks: [], judgeMode, firstBadIndex: null, dataSource: isMock ? 'mock' : 'measured' };
-  }
-
-  const firstBad = frame.ledger_head.first_bad;
-  const blocks: LedgerBlock[] = [];
-
-  if (frame.chain.length > 0) {
-    const chain = frame.chain.slice(-6);
-    chain.forEach((block, i) => {
-      const prev = chain[i - 1];
-      const edited = Object.prototype.hasOwnProperty.call(editedBlocks, block.index);
-      const bad = firstBad !== null && block.index >= firstBad;
-      blocks.push({
-        index: block.index,
-        hash: block.hash,
-        prevHash: prev?.hash ?? '0'.repeat(16),
-        ownerId: bad ? (frame?.entities.find(e => e.kind === 'vendor')?.id ?? 'vendor') : (frame?.entities.find(e => e.kind === 'sensor')?.id ?? 'sensor'),
-        payloadSummary:
-          editedBlocks[block.index] ??
-          (bad ? connectCopy.connect.ledger.tamperedSummary : connectCopy.connect.ledger.verifiedSummary),
-        valid: block.ok && !bad && !edited,
-        edited,
-      });
-    });
-  } else {
-    const endIdx = Math.min(frames.length - 1, frame.ledger_head.index);
-    const startIdx = Math.max(0, endIdx - 5);
-    for (let i = startIdx; i <= endIdx; i += 1) {
-      const f = frames[i];
-      if (!f) continue;
-      const prev = i > 0 ? frames[i - 1] : undefined;
-      const edited = Object.prototype.hasOwnProperty.call(editedBlocks, f.ledger_head.index);
-      const bad = firstBad !== null && f.ledger_head.index >= firstBad;
-      blocks.push({
-        index: f.ledger_head.index,
-        hash: f.ledger_head.hash,
-        prevHash: prev?.ledger_head.hash ?? '0000000000000000',
-        ownerId: bad ? (frame?.entities.find(e => e.kind === 'vendor')?.id ?? 'vendor') : (frame?.entities.find(e => e.kind === 'sensor')?.id ?? 'sensor'),
-        payloadSummary:
-          editedBlocks[f.ledger_head.index] ??
-          (bad ? connectCopy.connect.ledger.tamperedSummary : connectCopy.connect.ledger.verifiedSummary),
-        valid: !bad && !edited,
-        edited,
-      });
-    }
-  }
-
-  return {
-    blocks,
-    judgeMode,
-    firstBadIndex: firstBad,
     dataSource: isMock ? 'mock' : 'measured',
   };
 }

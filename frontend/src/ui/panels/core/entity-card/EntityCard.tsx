@@ -124,7 +124,7 @@ export function EntityCard({
               <span>{coreCopy.core.entityCard.historyHeading}</span>
               {entity.trustHistory.length > 0 && (
                 <span className="tabular-nums">
-                  {Math.min(...entity.trustHistory).toFixed(2)} \u2013{' '}
+                  {Math.min(...entity.trustHistory).toFixed(2)} {'\u2013'}{' '}
                   {Math.max(...entity.trustHistory).toFixed(2)}
                 </span>
               )}

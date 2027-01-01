@@ -1,4 +1,4 @@
-# Evaluation notes - world service (Dev 1)
+# Evaluation notes - world service
 
 What was changed from PLAN.md and why, the targets we missed, and what the numbers do and do not support.
 The numbers themselves are in `docs/EVAL.md` (generated). Nothing here overrides it.
@@ -97,4 +97,4 @@ is the evidence.
 
 ## Not done here
 - NASA POWER climate file: the build machine had no access. Run `make fetch-power` once and commit the CSV.
-- Language console, kriging scouts, what-if forks, pricing and insurance (Could items, not in Dev 1's list).
+- Language console, kriging scouts, what-if forks, pricing and insurance (Could items, not in the world service scope).

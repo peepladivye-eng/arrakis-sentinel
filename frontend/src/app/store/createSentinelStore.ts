@@ -469,9 +469,9 @@ export function createSentinelStore(
           : { flags: { ...state.flags, qualityTier } },
       ),
 
-    attachSource: async (source: SnapshotSource) => {
+    attachSource: async (source: SnapshotSource, attachOptions?: { passive?: boolean }) => {
       await connectSourceInternal(source, {
-        preserveSpeed: get().clock.speed,
+        ...(attachOptions?.passive ? {} : { preserveSpeed: get().clock.speed }),
         resumePlaying: false,
       });
     },

@@ -35,11 +35,11 @@ export function Panel({
       {(title !== undefined || action !== undefined) && (
         <header className="flex items-center justify-between gap-2 border-b border-panel-border px-3 py-2">
           {title !== undefined && (
-            <h2 className="font-mono text-xs font-medium uppercase tracking-wider text-text-dim">
+            <h2 className="min-w-0 truncate font-mono text-xs font-medium uppercase tracking-wider text-text-dim">
               {title}
             </h2>
           )}
-          {action !== undefined && <div className="flex items-center gap-2">{action}</div>}
+          {action !== undefined && <div className="flex shrink-0 items-center gap-2">{action}</div>}
         </header>
       )}
       <div className={`flex-1 overflow-auto ${contentClassName}`}>{children}</div>

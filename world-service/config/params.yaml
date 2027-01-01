@@ -1,4 +1,4 @@
-# Arrakis Sentinel - world service parameters (Dev 1).
+# Arrakis Sentinel - world service parameters.
 # Every tunable number lives here. Code reads it through sentinel_world.config.
 # Values marked "assumption" are modelling assumptions and are shown as such in the UI.
 

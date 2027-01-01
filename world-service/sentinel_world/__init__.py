@@ -1,4 +1,4 @@
-"""Arrakis Sentinel - world service (Dev 1): world, threat risk, water, harvest, rescue and sensors."""
+"""Arrakis Sentinel - world service: world, threat risk, water, harvest, rescue and sensors."""
 import os
 
 # Inference runs on small batches every few ticks; one OpenMP thread is much faster

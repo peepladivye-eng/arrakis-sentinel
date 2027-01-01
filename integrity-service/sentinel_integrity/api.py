@@ -165,8 +165,13 @@ async def edit(e: schemas.Edit, role: str = Depends(planner)):
         eng.edit(e.block, e.tx, e.field, e.value)
     except ValueError as err:
         bad(err)
+    first_bad = eng.ledger.verify()
+    if first_bad is not None and first_bad != eng.first_bad:
+        # Reflect a manual edit in snapshots straight away, even while the sim is paused.
+        eng.alert("critical", f"Ledger break at block {first_bad}")
+    eng.first_bad = first_bad
     log(role, "ledger_edit", e.model_dump(), eng.tick)
-    return {"first_bad": eng.ledger.verify()}
+    return {"first_bad": first_bad}
 
 
 @app.post("/api/ledger/acknowledge")

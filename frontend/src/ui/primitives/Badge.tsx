@@ -22,7 +22,7 @@ const toneClasses: Record<BadgeTone, string> = {
 export function Badge({ tone = 'neutral', icon, children, className = '' }: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-xs font-medium uppercase tracking-wider ${toneClasses[tone]} ${className}`.trim()}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-xs font-medium uppercase tracking-wider ${toneClasses[tone]} ${className}`.trim()}
     >
       {icon && <RegistryIcon name={icon} aria-hidden="true" className="h-3 w-3 shrink-0" />}
       <span>{children}</span>

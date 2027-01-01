@@ -215,7 +215,7 @@ export function LedgerEditor({
                 )}
                 {!hasMismatch && recordedEntry && (
                   <p className="font-mono text-xs text-text-dim">
-                    {escrowEntry.id} \u2013 {shortHash(recordedEntry.checkpointHash)} \u2013 {shortHash(escrowEntry.checkpointHash)}
+                    {escrowEntry.id} {'\u2013'} {shortHash(recordedEntry.checkpointHash)} {'\u2013'} {shortHash(escrowEntry.checkpointHash)}
                   </p>
                 )}
               </div>

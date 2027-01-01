@@ -1,7 +1,7 @@
 [project]
 name = "arrakis-sentinel-world"
 version = "1.0.0"
-description = "Arrakis Sentinel world service (Dev 1): world, threat risk, water, harvest, rescue and sensors"
+description = "Arrakis Sentinel world service: world, threat risk, water, harvest, rescue and sensors"
 requires-python = ">=3.12"
 dependencies = [
   "numpy==2.5.3",

@@ -3,4 +3,4 @@ import { FieldUnitAdapter } from '../../../../connect/panels/extra/FieldUnitAdap
 
 export const id: PanelId = 'field-unit';
 export const component = FieldUnitAdapter;
-export const allowedRegions: readonly RegionId[] = ['left'];
+export const allowedRegions: readonly RegionId[] = ['left', 'floating'];

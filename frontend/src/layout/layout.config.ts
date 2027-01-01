@@ -21,15 +21,10 @@ export type PanelId =
   | 'map-key'
   // ui lane additions
   | 'water-forecast'
-  | 'entity-inspector'
   | 'policy-impact'
   | 'policy-frontier'
-  | 'tape-replay'
   | 'rescue-dispatch'
-  | 'ledger-editor'
-  | 'auditor-tactical-map'
-  | 'committed-ledger-strip'
-  | 'fraud-reason-codes';
+  | 'ledger-editor';
 
 export interface PanelPlacement {
   id: PanelId;
@@ -44,6 +39,8 @@ export interface RegionConfig {
   widthPx?: number;
   heightPx?: number;
   visible: boolean;
+  /** Floating region only: pin to the top or bottom of the scene area (default bottom). */
+  anchor?: 'top' | 'bottom';
   panels: readonly PanelPlacement[];
 }
 
@@ -70,22 +67,22 @@ export const layoutConfig: LayoutConfig = {
     },
     left: {
       id: 'left',
-      widthPx: 280,
+      widthPx: 320,
       visible: true,
       panels: [
-        { id: 'threat-oracle', order: 0, heightFraction: 0.35 },
-        { id: 'layers-panel',  order: 1, heightFraction: 0.65 },
+        { id: 'threat-oracle', order: 0, heightFraction: 0.44 },
+        { id: 'integrity',     order: 1, heightFraction: 0.34 },
+        { id: 'layers-panel',  order: 2, heightFraction: 0.22 },
       ],
     },
     right: {
       id: 'right',
-      widthPx: 300,
+      widthPx: 320,
       visible: true,
       panels: [
-        { id: 'water-reserves',  order: 0, heightFraction: 0.25 },
-        { id: 'asset-integrity', order: 1, heightFraction: 0.25 },
-        { id: 'solari-reserve',  order: 2, heightFraction: 0.25 },
-        { id: 'map-nav',         order: 3, heightFraction: 0.25 },
+        { id: 'water-ledger',    order: 0, heightFraction: 0.5 },
+        { id: 'asset-integrity', order: 1, heightFraction: 0.27 },
+        { id: 'solari-reserve',  order: 2, heightFraction: 0.23 },
       ],
     },
     bottom: {
@@ -99,16 +96,16 @@ export const layoutConfig: LayoutConfig = {
     },
     floating: {
       id: 'floating',
-      visible: false,
-      panels: [{ id: 'event-dock', order: 0, widthPx: 600, heightPx: 72 }],
+      visible: true,
+      anchor: 'top',
+      panels: [{ id: 'event-dock', order: 0, widthPx: 520 }],
     },
     overlay: {
       id: 'overlay',
       visible: false,
       panels: [
-        { id: 'entity-inspector', order: 0, widthPx: 320 },
-        { id: 'impact',           order: 1, widthPx: 640 },
-        { id: 'tour-bar',         order: 2, widthPx: 560 },
+        { id: 'impact',           order: 0, widthPx: 860 },
+        { id: 'tour-bar',         order: 1, widthPx: 560 },
       ],
     },
   },

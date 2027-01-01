@@ -28,8 +28,17 @@ export interface CameraFlyRequest {
   target: Vec3Tuple;
 }
 
+/** Where frames come from right now, for the source badge and the event dock. */
+export type SourceKind = 'live' | 'replay' | 'mock';
+
 export interface ConnectRuntime {
   store: SentinelStoreBundle;
+  /** 'live' while connected to the services; 'replay' for recorded tapes (also after a live fallback). */
+  getSourceKind: () => SourceKind;
+  /** Set when live mode was requested but the services could not be reached. */
+  getSourceNotice: () => string | null;
+  /** Try to reconnect to the live services (after a fallback to replay). */
+  retryLive: () => Promise<void>;
   getTapeUrl: (policy: PolicyName) => string;
   getActiveSource: () => SnapshotSource | null;
   getWorld: () => Record<string, unknown> | null;
@@ -97,8 +106,10 @@ export interface CreateConnectRuntimeOptions {
  */
 export function createConnectRuntime(options: CreateConnectRuntimeOptions = {}): ConnectRuntime {
   // If a fetchImpl is injected (test override), use backend tape mode regardless of config.
-  const effectiveTapeMode =
-    options.fetchImpl !== undefined ? 'backend' : backendConfig.tapeMode;
+  const requestedTapeMode = options.fetchImpl !== undefined ? 'backend' : backendConfig.tapeMode;
+  // Live mode falls back to recorded tapes when the services cannot be reached.
+  let effectiveTapeMode = requestedTapeMode;
+  let sourceNotice: string | null = null;
 
   const getTapeUrl =
     options.getTapeUrl ??
@@ -264,19 +275,73 @@ export function createConnectRuntime(options: CreateConnectRuntimeOptions = {}):
     }
   };
 
-  const loadPolicyTape = async (policy: PolicyName): Promise<void> => {
-    // In live mode, send a set_policy control command to the existing source
-    // instead of tearing it down and reconnecting.
-    if (effectiveTapeMode === 'live' && activeSource) {
-      activeSource.control({ action: 'set_policy', value: policy });
-      store.useStore.setState((state) => ({
-        policy: { ...state.policy, active: policy },
-      }));
+  const setActivePolicy = (policy: PolicyName) => {
+    store.useStore.setState((state) => ({
+      policy: { ...state.policy, active: policy, loading: false },
+    }));
+  };
+
+  /**
+   * Attach to the shared live session without rewinding it: the services keep their
+   * tick, speed and policy, and the store adopts the policy from the first frame.
+   * If the world service is unreachable, fall back to the recorded tapes.
+   */
+  const connectLive = async (fallbackPolicy: PolicyName): Promise<void> => {
+    const source = makeLiveSource();
+    activeSource = source;
+    source.onStatus?.((status) => {
+      if (status === 'ready') notifyWorldListeners();
+    });
+    const unsubscribe = source.onFrame((frame) => {
+      unsubscribe();
+      setActivePolicy(frame.policy);
       notifyWorldListeners();
+    });
+    try {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('Live connection timed out')),
+          backendConfig.liveConnectTimeoutMs,
+        );
+      });
+      try {
+        await Promise.race([store.useStore.getState().attachSource(source, { passive: true }), timeout]);
+      } finally {
+        clearTimeout(timer);
+      }
+      sourceNotice = null;
+      notifyWorldListeners();
+    } catch {
+      unsubscribe();
+      effectiveTapeMode = 'backend';
+      sourceNotice = 'Live services unreachable: playing the recorded demo run.';
+      store.useStore.getState().clearError();
+      await store.useStore.getState().setPolicy(fallbackPolicy);
+      notifyWorldListeners();
+    }
+  };
+
+  const loadPolicyTape = async (policy: PolicyName): Promise<void> => {
+    if (effectiveTapeMode === 'live') {
+      if (activeSource?.mode === 'live') {
+        // Same session, new policy: both services replay the same seed to the same tick.
+        activeSource.control({ action: 'set_policy', value: policy });
+        setActivePolicy(policy);
+        notifyWorldListeners();
+        return;
+      }
+      await connectLive(policy);
       return;
     }
     await store.useStore.getState().setPolicy(policy);
     notifyWorldListeners();
+  };
+
+  const retryLive = async (): Promise<void> => {
+    if (requestedTapeMode !== 'live') return;
+    effectiveTapeMode = 'live';
+    await connectLive(store.useStore.getState().policy.active);
   };
 
   const isActiveTapeMock = (): boolean => {
@@ -297,6 +362,10 @@ export function createConnectRuntime(options: CreateConnectRuntimeOptions = {}):
 
   return {
     store,
+    getSourceKind: () =>
+      effectiveTapeMode === 'live' ? 'live' : effectiveTapeMode === 'mock' ? 'mock' : 'replay',
+    getSourceNotice: () => sourceNotice,
+    retryLive,
     getTapeUrl,
     getActiveSource: () => activeSource,
     getWorld: () => activeSource?.getWorld?.() ?? null,

@@ -1,11 +1,17 @@
 ﻿/**
- * LiveBackendSource â€“ joins the world-service WebSocket (:8001/ws) and the
+ * LiveBackendSource - joins the world-service WebSocket (:8001/ws) and the
  * integrity-service WebSocket (:8002/ws) into a single merged Snapshot stream.
  *
- * The world snapshot is the primary stream.  When an integrity frame arrives
+ * The world snapshot is the primary stream. When an integrity frame arrives
  * it is merged with the last world frame using the same logic as joinFrames()
  * in backendTapes.ts (trust overlay + integrity KPIs + flagged_tx + ledger).
- * Either stream alone can produce a frame; the merge is best-effort.
+ *
+ * Commands:
+ * - The world service takes controls and injects over its WebSocket.
+ * - The integrity service's WebSocket only sends; it takes controls and injects
+ *   over REST with an `X-Role: planner` header. Every control is mirrored to it
+ *   so both simulations stay on the same tick, and integrity-owned injects
+ *   (fraud_burst, ledger_tamper) are routed to it instead of the world service.
  */
 import type { Block, EntityBase, PolicyName, Snapshot, TapeMeta } from '../../api/types';
 import { backendConfig } from '../../config/backend.config';
@@ -20,6 +26,15 @@ import type {
   StatusListener,
 } from './types';
 
+/** Inject types owned by the integrity service; everything else goes to the world service. */
+export const INTEGRITY_EVENTS: ReadonlySet<string> = new Set(['fraud_burst', 'ledger_tamper']);
+
+/** Scenario length used until the world service reports `ticks_total`. */
+const DEFAULT_TOTAL_TICKS = 288;
+
+/** Keep at most this many live frames for the timeline sparkline and trust history. */
+const MAX_BUFFERED_FRAMES = 1000;
+
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
@@ -28,26 +43,25 @@ function asNumber(v: unknown): number {
   return typeof v === 'number' ? v : 0;
 }
 
-function normalizeWorldFrame(raw: unknown): Snapshot {
+export function normalizeWorldFrame(raw: unknown): Snapshot {
   if (!isRecord(raw)) return raw as Snapshot;
 
   // Zero-fill missing integrity KPIs so the frame always has the full contract shape.
   const rawKpis = isRecord(raw.kpis) ? raw.kpis : {};
   const kpis = {
     ...rawKpis,
-    fraud_loss:     rawKpis.fraud_loss     ?? 0,
-    flagged:        rawKpis.flagged        ?? 0,
-    blocked:        rawKpis.blocked        ?? 0,
-    escrow_held:    rawKpis.escrow_held    ?? 0,
-    escrow_released:rawKpis.escrow_released?? 0,
-    escrow_frozen:  rawKpis.escrow_frozen  ?? 0,
+    fraud_loss: rawKpis.fraud_loss ?? 0,
+    flagged: rawKpis.flagged ?? 0,
+    blocked: rawKpis.blocked ?? 0,
+    escrow_held: rawKpis.escrow_held ?? 0,
+    escrow_released: rawKpis.escrow_released ?? 0,
+    escrow_frozen: rawKpis.escrow_frozen ?? 0,
   };
 
-  // Fix shipments: Pydantic serialises the `from` alias as `from_` in some versions
+  // Pydantic serialises the `from` alias as `from_` in some modes.
   const shipments = Array.isArray(raw.shipments)
     ? raw.shipments.map((s) => {
         if (!isRecord(s)) return s;
-        // from_ is the Python field name; `from` is the alias the frontend expects
         if ('from_' in s && !('from' in s)) {
           return { ...s, from: s['from_'] };
         }
@@ -55,7 +69,7 @@ function normalizeWorldFrame(raw: unknown): Snapshot {
       })
     : [];
 
-  // World frames don't carry integrity fields â€” add defaults so the store accepts them
+  // World frames don't carry integrity fields: add defaults so the store accepts them.
   return {
     ...(raw as Record<string, unknown>),
     kpis,
@@ -68,13 +82,13 @@ function normalizeWorldFrame(raw: unknown): Snapshot {
   } as unknown as Snapshot;
 }
 
-function mergeIntegrity(
+export function mergeIntegrity(
   world: Snapshot,
   integrity: Record<string, unknown> | null,
 ): Snapshot {
   if (!integrity) return world;
 
-  // Overlay trust/status from integrity entities
+  // Overlay trust/status from integrity entities.
   const overlayMap = new Map<string, { trust: number; status: EntityBase['status'] }>();
   if (Array.isArray(integrity.entities)) {
     for (const e of integrity.entities) {
@@ -94,7 +108,6 @@ function mergeIntegrity(
     return { ...entity, trust: overlay.trust, status: overlay.status };
   });
 
-  // Merge integrity KPIs
   const integrityKpis = isRecord(integrity.kpis)
     ? {
         fraud_loss: asNumber(integrity.kpis.fraud_loss),
@@ -106,7 +119,7 @@ function mergeIntegrity(
       }
     : {};
 
-  // Merge alerts â€” integrity alerts first, dedup by id
+  // Integrity alerts first, dedup by id.
   const seenIds = new Set<string>();
   const integrityAlerts = Array.isArray(integrity.alerts)
     ? (integrity.alerts as Snapshot['alerts'])
@@ -128,15 +141,29 @@ function mergeIntegrity(
     ledger_head: isRecord(integrity.ledger_head)
       ? (integrity.ledger_head as unknown as Snapshot['ledger_head'])
       : world.ledger_head,
-    chain: Array.isArray(integrity.chain)
-      ? (integrity.chain as Block[])
-      : world.chain,
+    chain: Array.isArray(integrity.chain) ? (integrity.chain as Block[]) : world.chain,
   };
+}
+
+/** Maps a frontend control to the action both backends understand (they share one vocabulary). */
+export function toBackendControl(
+  command: ControlCommand,
+  currentTick: number,
+): { action: string; value?: number | string } {
+  if (command.action === 'step_back') {
+    return { action: 'seek', value: Math.max(0, currentTick - 1) };
+  }
+  if (command.action === 'scrub') {
+    return { action: 'seek', value: command.value ?? currentTick };
+  }
+  return { action: command.action, ...(command.value !== undefined ? { value: command.value } : {}) };
 }
 
 export interface LiveBackendSourceOptions {
   worldWsUrl?: string;
   integrityWsUrl?: string;
+  integrityRestUrl?: string;
+  fetchImpl?: typeof fetch;
   liveSourceOptions?: Partial<LiveSourceOptions>;
 }
 
@@ -149,11 +176,14 @@ export class LiveBackendSource implements SnapshotSource {
 
   private readonly worldSource: LiveSource;
   private readonly integritySource: LiveSource;
+  private readonly integrityRestUrl: string;
+  private readonly fetchImpl: typeof fetch;
 
   private lastIntegrityFrame: Record<string, unknown> | null = null;
   private lastWorldFrame: Snapshot | null = null;
   private worldStatic: Record<string, unknown> | null = null;
-  private readonly frameBuffer: Snapshot[] = [];
+  /** Frames indexed by tick; ticks before this client connected are holes. */
+  private frameBuffer: Snapshot[] = [];
 
   private readonly frameListeners = new Set<FrameListener>();
   private readonly statusListeners = new Set<StatusListener>();
@@ -161,9 +191,12 @@ export class LiveBackendSource implements SnapshotSource {
 
   private worldStatus: SourceStatus = 'idle';
   private worldError: SourceError | null = null;
+  private integrityReachable = false;
 
   constructor(options: LiveBackendSourceOptions = {}) {
     const wsOpts = options.liveSourceOptions ?? {};
+    this.integrityRestUrl = options.integrityRestUrl ?? backendConfig.integrityRestUrl;
+    this.fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init));
 
     this.worldSource = new LiveSource({
       ...wsOpts,
@@ -180,25 +213,22 @@ export class LiveBackendSource implements SnapshotSource {
       ...wsOpts,
       url: options.integrityWsUrl ?? backendConfig.integrityWsUrl,
       skipValidation: true,
-      // Integrity connection failures are non-fatal â€” world stream still works.
-      onStatus: () => { /* ignore integrity status changes */ },
+      // Integrity connection failures are non-fatal: the world stream still works.
+      onStatus: (s) => {
+        this.integrityReachable = s === 'ready';
+      },
     });
 
-    // World frames are primary
     this.worldSource.onFrame((raw) => {
       const snapshot = normalizeWorldFrame(raw);
       this.lastWorldFrame = snapshot;
-      const merged = mergeIntegrity(snapshot, this.lastIntegrityFrame);
-      this.frameBuffer.push(merged);
-      for (const l of this.frameListeners) l(merged);
+      this.emit(mergeIntegrity(snapshot, this.lastIntegrityFrame), true);
     });
 
-    // Integrity frames re-merge with the last world frame
     this.integritySource.onFrame((raw) => {
       this.lastIntegrityFrame = raw as unknown as Record<string, unknown>;
       if (this.lastWorldFrame) {
-        const merged = mergeIntegrity(this.lastWorldFrame, this.lastIntegrityFrame);
-        for (const l of this.frameListeners) l(merged);
+        this.emit(mergeIntegrity(this.lastWorldFrame, this.lastIntegrityFrame), false);
       }
     });
 
@@ -207,88 +237,100 @@ export class LiveBackendSource implements SnapshotSource {
     });
   }
 
+  private emit(frame: Snapshot, fromWorld: boolean): void {
+    const tick = Math.max(0, Math.trunc(frame.tick));
+    if (tick <= MAX_BUFFERED_FRAMES) {
+      if (fromWorld && tick < this.frameBuffer.length - 1) {
+        // A seek backwards (reset, scrub, policy replay) starts a new history from here.
+        this.frameBuffer = this.frameBuffer.slice(0, tick);
+      }
+      this.frameBuffer[tick] = frame;
+    }
+    for (const l of this.frameListeners) l(frame);
+  }
+
   async connect(): Promise<void> {
-    // Fetch world static data (terrain grids, roster) via REST
+    // World static data (terrain grids, roster) via REST.
     try {
-      const worldRestUrl = backendConfig.worldRestUrl;
-      const res = await fetch(`${worldRestUrl}/api/world`);
+      const res = await this.fetchImpl(`${backendConfig.worldRestUrl}/api/world`);
       if (res.ok) {
-        this.worldStatic = await res.json() as Record<string, unknown>;
+        this.worldStatic = (await res.json()) as Record<string, unknown>;
       }
     } catch {
-      // Non-fatal â€” terrain falls back to seeded grids
+      // Non-fatal: terrain falls back to seeded grids.
     }
 
-    // Connect both WebSockets; integrity failure is non-fatal
-    await Promise.allSettled([
+    const [world] = await Promise.allSettled([
       this.worldSource.connect(),
       this.integritySource.connect(),
     ]);
-    if (this.worldStatus === 'error') {
+    if (world.status === 'rejected') {
       throw new Error(this.worldError?.message ?? 'World service connection failed');
     }
   }
 
   onFrame(listener: FrameListener): () => void {
     this.frameListeners.add(listener);
-    return () => { this.frameListeners.delete(listener); };
+    return () => {
+      this.frameListeners.delete(listener);
+    };
   }
 
   onStatus(listener: StatusListener): () => void {
     this.statusListeners.add(listener);
-    return () => { this.statusListeners.delete(listener); };
+    return () => {
+      this.statusListeners.delete(listener);
+    };
   }
 
   onError(listener: ErrorListener): () => void {
     this.errorListeners.add(listener);
-    return () => { this.errorListeners.delete(listener); };
+    return () => {
+      this.errorListeners.delete(listener);
+    };
   }
 
-  /** Send control commands to the world service (flat format expected by backend). */
+  /** True once the integrity WebSocket has connected (its feed is optional). */
+  isIntegrityConnected(): boolean {
+    return this.integrityReachable;
+  }
+
+  private postIntegrity(path: string, body: Record<string, unknown>): void {
+    void this.fetchImpl(`${this.integrityRestUrl}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Role': 'planner' },
+      body: JSON.stringify(body),
+    }).catch(() => {
+      // Integrity is optional; the world stream carries on.
+    });
+  }
+
+  /** Send a control to both services so they stay on the same tick. */
   control(command: ControlCommand): void {
-    // Map frontend control actions to the backend's supported action names.
-    // Backend supports: play, pause, step, speed, reset, set_policy, set_seed, seek
-    let action = command.action;
-    let value = command.value;
-
-    if (action === 'step_back') {
-      // Backend has no step_back; seek to previous tick instead.
-      const currentTick = this.lastWorldFrame?.tick ?? 0;
-      action = 'seek';
-      value = Math.max(0, currentTick - 1);
-    } else if (action === 'scrub') {
-      action = 'seek';
-    } else if (action === 'set_policy') {
-      // Policy changes go through the backend's set_policy action.
-      // The store will also create a new source; we just forward the command here.
-    }
-
-    this.worldSource.sendRaw({
-      type: 'control',
-      action,
-      ...(value !== undefined ? { value } : {}),
-    });
+    const mapped = toBackendControl(command, this.lastWorldFrame?.tick ?? 0);
+    this.worldSource.sendRaw({ type: 'control', ...mapped });
+    this.postIntegrity('/api/control', mapped);
   }
 
-  /** Inject events into the world service. */
+  /** Route an inject to the service that owns the event type. */
   inject(eventType: string, params: Record<string, unknown>): void {
-    this.worldSource.sendRaw({
-      type: 'inject',
-      event: eventType,
-      params,
-    });
+    if (INTEGRITY_EVENTS.has(eventType)) {
+      this.postIntegrity('/api/inject', { type: eventType, params });
+      return;
+    }
+    this.worldSource.sendRaw({ type: 'inject', event: eventType, params });
   }
 
   getBounds() {
     if (!this.lastWorldFrame) return null;
-    const tick = this.lastWorldFrame.tick;
     const meta = this.getMeta();
     if (!meta) return null;
+    const total = this.lastWorldFrame.ticks_total ?? DEFAULT_TOTAL_TICKS;
     return {
       meta,
-      totalTicks: tick,
+      totalTicks: total,
       minTick: 0,
-      maxTick: tick,
+      maxTick: total,
       policy: this.lastWorldFrame.policy as PolicyName,
     };
   }
@@ -298,7 +340,7 @@ export class LiveBackendSource implements SnapshotSource {
     return {
       seed: this.lastWorldFrame.seed,
       policy: this.lastWorldFrame.policy as PolicyName,
-      ticks: this.lastWorldFrame.tick,
+      ticks: this.lastWorldFrame.ticks_total ?? DEFAULT_TOTAL_TICKS,
       tape_hash: 'live',
       service: 'world',
     };
@@ -308,6 +350,10 @@ export class LiveBackendSource implements SnapshotSource {
     return this.worldStatic;
   }
 
+  /**
+   * Frames received so far, indexed by tick like a recorded tape. Live history starts
+   * whenever this client connected, so earlier ticks are holes (undefined).
+   */
   getFrames(): readonly Snapshot[] {
     return this.frameBuffer;
   }
@@ -329,8 +375,7 @@ export class LiveBackendSource implements SnapshotSource {
   }
 }
 
-/** Singleton factory used by createConnectRuntime. */
+/** Factory used by createConnectRuntime. */
 export function createLiveBackendSource(options?: LiveBackendSourceOptions): LiveBackendSource {
   return new LiveBackendSource(options);
 }
-

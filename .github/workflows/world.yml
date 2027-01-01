@@ -1,0 +1,18 @@
+name: world-service
+on:
+  push:
+    paths: ["world-service/**", ".github/workflows/world.yml"]
+  pull_request:
+    paths: ["world-service/**", ".github/workflows/world.yml"]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: world-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install -e ".[dev]"
+      - run: make check

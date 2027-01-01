@@ -8,7 +8,7 @@ Tick order (PLAN section 4, world-service part):
  5. Planners on their triggers: rescue, thumpers, harvest assignment and routing, water LP.
  6. Move entities; resolve worm and storm effects, extraction, deliveries, tanks.
  7. KPIs and snapshot.
-Transactions, fraud and the ledger are the integrity service's (Dev 2).
+Transactions, fraud and the ledger are the integrity service's.
 """
 from __future__ import annotations
 
@@ -1447,6 +1447,7 @@ class Engine:
         return {
             "service": "world",
             "tick": self.tick,
+            "ticks_total": self.ticks_total,
             "sim_time": self.tick * p.grid.tick_minutes,
             "speed": self.speed,
             "policy": self.policy.name,

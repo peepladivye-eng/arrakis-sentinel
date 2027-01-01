@@ -92,6 +92,7 @@ export function EventDock({
                       size={40}
                       tone={onCooldown ? 'warn' : evt.tone}
                       label=""
+                      hideValue
                     />
                     <div className="absolute inset-0 flex items-center justify-center">
                       <IconButton

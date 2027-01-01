@@ -104,7 +104,11 @@ export interface SentinelStoreState {
   setQualityTier: (tier: QualityTierName) => void;
 
   // Source lifecycle
-  attachSource: (source: SnapshotSource) => Promise<void>;
+  /**
+   * Attach an already-created source. `passive` attaches without sending any control
+   * (used for a shared live session, which must not be rewound or re-speeded on connect).
+   */
+  attachSource: (source: SnapshotSource, options?: { passive?: boolean }) => Promise<void>;
   clearError: () => void;
 }
 

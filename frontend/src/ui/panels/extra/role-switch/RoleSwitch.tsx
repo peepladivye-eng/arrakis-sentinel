@@ -8,6 +8,8 @@ export interface RoleSwitchProps {
   readonly onChange: (role: ExtraRole) => void;
   readonly disabled?: boolean;
   readonly showDemoNotice?: boolean;
+  /** Hide the visible label and keep everything on one line (top bar use). */
+  readonly compact?: boolean;
   readonly className?: string;
 }
 
@@ -21,21 +23,22 @@ export function RoleSwitch({
   onChange,
   disabled = false,
   showDemoNotice = true,
+  compact = false,
   className = '',
 }: RoleSwitchProps) {
   return (
     <div
       data-testid="role-switch"
-      className={`flex flex-wrap items-center gap-2 ${className}`.trim()}
+      className={`flex ${compact ? 'flex-nowrap' : 'flex-wrap'} items-center gap-2 ${className}`.trim()}
     >
-      <span className="font-mono text-xs uppercase tracking-wider text-text-dim">
+      <span className={compact ? 'sr-only' : 'font-mono text-xs uppercase tracking-wider text-text-dim'}>
         {copy.label}
       </span>
 
       <div
         role="group"
         aria-label={copy.groupLabel}
-        className="flex flex-wrap items-center gap-1.5"
+        className={`flex ${compact ? 'flex-nowrap gap-1' : 'flex-wrap gap-1.5'} items-center`}
       >
         {ROLES.map((role) => {
           const active = value === role;

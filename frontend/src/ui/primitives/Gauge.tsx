@@ -11,6 +11,8 @@ export interface GaugeProps {
   tone?: GaugeTone;
   label?: string;
   unit?: string;
+  /** Hide the centre number (e.g. when an icon sits in the middle). */
+  hideValue?: boolean;
   className?: string;
 }
 
@@ -30,6 +32,7 @@ export function Gauge({
   tone = 'trust',
   label = 'Gauge',
   unit,
+  hideValue = false,
   className = '',
 }: GaugeProps) {
   const startAngle = -Math.PI * 0.75;
@@ -70,14 +73,16 @@ export function Gauge({
         <g transform={`translate(${size / 2}, ${size / 2})`}>
           <path d={trackArc} fill="var(--surface-2)" />
           <path d={valueArc} fill={color} />
-          <text
-            y={4}
-            textAnchor="middle"
-            fill="var(--text)"
-            className="font-mono text-xs tabular-nums"
-          >
-            {Math.round(value)}
-          </text>
+          {!hideValue && (
+            <text
+              y={4}
+              textAnchor="middle"
+              fill="var(--text)"
+              className="font-mono text-xs tabular-nums"
+            >
+              {Math.round(value)}
+            </text>
+          )}
         </g>
       </svg>
       {label && <span className="font-sans text-xs text-text-dim">{label}</span>}

@@ -1,4 +1,4 @@
-# Arrakis Sentinel - world service (Dev 1)
+# Arrakis Sentinel - world service
 PY ?= python3
 SEED ?= 2027
 export PYTHONPATH := $(CURDIR)

@@ -7,13 +7,13 @@ app = modal.App("arrakis-sentinel")
 CORS = os.getenv("CORS_ORIGINS", "https://arrakis-sentinel.onrender.com")
 
 world_image = (
-    modal.Image.debian_slim(python_version="3.12")
+    modal.Image.debian_slim(python_version="3.13")
     .add_local_dir("world-service", remote_path="/app", copy=True)
     .run_commands("pip install --no-cache-dir /app")
 )
 
 integrity_image = (
-    modal.Image.debian_slim(python_version="3.12")
+    modal.Image.debian_slim(python_version="3.13")
     .add_local_dir("integrity-service", remote_path="/app", copy=True)
     .run_commands("pip install --no-cache-dir /app")
 )
